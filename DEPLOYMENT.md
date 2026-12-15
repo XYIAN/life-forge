@@ -8,14 +8,17 @@ Life Forge is configured to work seamlessly on both localhost and Netlify deploy
 
 ### Prerequisites
 
-- Node.js 18+
-- npm 9+
+- Node.js 26 (see `.nvmrc`; `engines` accepts 24 or newer)
+- npm 11 (ships with Node 26)
 
 ### Setup
 
 ```bash
-# Install dependencies
-npm install
+# Use the pinned Node version
+nvm use
+
+# Install dependencies from the lockfile
+npm ci
 
 # Start development server
 npm run dev
@@ -38,8 +41,8 @@ The app is configured for automatic deployment on Netlify with the following set
 
 - **Build Command**: `npm run build`
 - **Publish Directory**: `.next`
-- **Node Version**: 18
-- **NPM Version**: 9
+- **Node Version**: 26 (`NODE_VERSION` in `netlify.toml`, matching `.nvmrc`)
+- **Runtime**: Netlify's Next.js runtime (`@netlify/plugin-nextjs`), which Netlify installs automatically
 
 ### Manual Deployment
 
@@ -63,7 +66,7 @@ No environment variables are required for basic functionality. The app uses:
 - Configures build settings
 - Sets security headers
 - Configures caching for static assets
-- Handles client-side routing
+- Leaves routing to Netlify's Next.js runtime (no catch-all redirect)
 
 ### `next.config.ts`
 

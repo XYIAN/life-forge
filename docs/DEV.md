@@ -6,7 +6,7 @@ This document contains all the technical information needed for developers worki
 
 ### Prerequisites
 
-- **Node.js 18+** - [Download here](https://nodejs.org/)
+- **Node.js 26** (pinned in `.nvmrc`; 24 or newer works) - [Download here](https://nodejs.org/)
 - **npm** or **yarn** - Package manager
 - **Git** - Version control
 
