@@ -1,5 +1,7 @@
 # 🪄 Life Forge v1.2.0 - Your Personal Daily Dashboard
 
+[![CI](https://github.com/XYIAN/life-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/XYIAN/life-forge/actions/workflows/ci.yml)
+
 Transform your daily routine into an adventure with Life Forge - a beautifully crafted personal dashboard that helps you track, motivate, and enhance your daily life. Experience the magic of turning mundane tracking into an engaging, visual journey of self-improvement.
 
 ## ✨ What is Life Forge?
