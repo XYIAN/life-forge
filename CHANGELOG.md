@@ -5,6 +5,37 @@ All notable changes to Life Forge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-15
+
+Maintenance release: security patches, current framework versions, tests and CI. No feature changes.
+
+### Security
+
+- Next.js 15.3.5 → 16.5.1, clearing the React Server Components advisories; `npm audit` went from 15 advisories (3 critical, 9 high) to 0
+
+### Changed
+
+- React 19.3, TypeScript 6.0, ESLint 10 with a native flat config (`next lint` is gone in Next 16)
+- Node 26 pinned in `.nvmrc`, Netlify and CI; `engines.node` is `>=24` (was Node 18)
+- Netlify: removed the single-page-app catch-all redirect; routing is handled by the Next.js runtime
+- PrimeReact pinned to 10.9.9 and PrimeIcons to 7.0.0, the last MIT releases (see `AGENTS.md`)
+- Tailwind CSS held on 4.1
+- README rewritten: live demo, screenshots, stack, scripts; the feature tour moved to `docs/FEATURES.md`
+
+### Added
+
+- GitHub Actions CI (audit, lint, typecheck, unit tests, build, end-to-end) and Dependabot
+- 27 unit tests (Vitest) for the data provider and water history hook
+- Playwright smoke tests for the dashboard and every route
+
+### Removed
+
+- Unused dependencies: `framer-motion`, `motion`, `lucide-react`, `class-variance-authority`, `react-hook-form`, `@types/animejs`
+
+### Known issues
+
+- `useAnime` targets the anime.js v3 API, so its animations do not play on six dashboard pages (#17)
+
 ## [1.2.3] - 2024-12-19
 
 ### 🎨 **Dashboard Text Color Fix**
