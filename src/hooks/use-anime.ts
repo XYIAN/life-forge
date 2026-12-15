@@ -1,28 +1,36 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-// Dynamic import for anime.js to avoid require issues
-let anime: unknown = null;
+// anime.js v4 has no default export: it exports animate(targets, params) and
+// createTimeline(). This hook keeps the v3-style options the pages already pass
+// ({ targets, easing, ... }) and translates them at the call site.
+type AnimeModule = typeof import('animejs');
 
-const loadAnime = async () => {
-  if (!anime) {
-    const animeModule = await import('animejs');
-    anime = (animeModule as unknown as { default: unknown }).default || animeModule;
+let animeModule: Promise<AnimeModule> | null = null;
+
+// Loaded on first use so anime.js stays out of the initial bundle.
+const loadAnime = (): Promise<AnimeModule> => {
+  if (!animeModule) {
+    animeModule = import('animejs');
   }
-  return anime;
+  return animeModule;
 };
 
-interface AnimeInstance {
-  play: () => void;
-  pause: () => void;
-  restart: () => void;
-  reverse: () => void;
-  seek: (time: number) => void;
-  timeline: (options?: AnimeOptions) => AnimeInstance;
-  add: (animation: AnimeOptions, offset?: number) => AnimeInstance;
+type AnimeTargets = string | HTMLElement | HTMLElement[];
+
+export interface AnimeInstance {
+  play: () => unknown;
+  pause: () => unknown;
+  restart: () => unknown;
+  reverse: () => unknown;
+  seek: (time: number) => unknown;
 }
 
-interface AnimeOptions {
-  targets: string | HTMLElement | HTMLElement[];
+export interface AnimeTimeline extends AnimeInstance {
+  add: (animation: AnimeOptions, offset?: number) => AnimeTimeline;
+}
+
+export interface AnimeOptions {
+  targets: AnimeTargets;
   duration?: number;
   delay?: number | ((el: HTMLElement, index: number) => number);
   easing?: string;
@@ -32,111 +40,158 @@ interface AnimeOptions {
   onComplete?: (anim: AnimeInstance) => void;
   onUpdate?: (anim: AnimeInstance) => void;
   onBegin?: (anim: AnimeInstance) => void;
+  // Animated properties, for example opacity or translateY.
+  [property: string]: unknown;
 }
 
 interface UseAnimeReturn {
-  play: () => void;
-  pause: () => void;
-  restart: () => void;
-  reverse: () => void;
-  seek: (time: number) => void;
-  timeline: () => Promise<AnimeInstance>;
-  add: (params: AnimeOptions) => Promise<AnimeInstance>;
+  play: () => Promise<void>;
+  pause: () => Promise<void>;
+  restart: () => Promise<void>;
+  reverse: () => Promise<void>;
+  seek: (time: number) => Promise<void>;
+  timeline: () => Promise<AnimeTimeline>;
+  add: (params: AnimeOptions) => Promise<AnimeInstance | null>;
 }
+
+const hasTargets = (targets: AnimeTargets | undefined): targets is AnimeTargets =>
+  Array.isArray(targets) ? targets.length > 0 : Boolean(targets);
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Turns v3-style options into anime.js v4 parameters: `easing: 'easeOutCubic'`
+ * becomes `ease: 'outCubic'`, and `direction` becomes `reversed` / `alternate`.
+ */
+export const toAnimeParams = (options: Partial<AnimeOptions>): Record<string, unknown> => {
+  const { targets: _targets, easing, direction, ...params } = options;
+  void _targets;
+
+  if (easing) {
+    params.ease = easing.replace(/^ease([A-Z])/, (_match, first: string) => first.toLowerCase());
+  }
+  if (direction === 'reverse') {
+    params.reversed = true;
+  }
+  if (direction === 'alternate') {
+    params.alternate = true;
+  }
+
+  return params;
+};
+
+/**
+ * Starts an animation. Resolves to null, without touching the elements, when
+ * there is nothing to animate or the visitor asked for reduced motion.
+ */
+export const runAnimation = async (options: AnimeOptions): Promise<AnimeInstance | null> => {
+  if (!hasTargets(options.targets) || prefersReducedMotion()) {
+    return null;
+  }
+
+  const { animate } = await loadAnime();
+  const run = animate as unknown as (
+    targets: AnimeTargets,
+    params: Record<string, unknown>
+  ) => AnimeInstance;
+
+  return run(options.targets, toAnimeParams(options));
+};
+
+const wrapTimeline = (timeline: unknown): AnimeTimeline => {
+  const inner = timeline as AnimeInstance & {
+    add: (targets: AnimeTargets, params: Record<string, unknown>, position?: number) => unknown;
+  };
+
+  const wrapped: AnimeTimeline = {
+    play: () => inner.play(),
+    pause: () => inner.pause(),
+    restart: () => inner.restart(),
+    reverse: () => inner.reverse(),
+    seek: (time: number) => inner.seek(time),
+    add: (animation: AnimeOptions, offset?: number) => {
+      if (hasTargets(animation.targets)) {
+        inner.add(animation.targets, toAnimeParams(animation), offset);
+      }
+      return wrapped;
+    },
+  };
+
+  return wrapped;
+};
 
 export const useAnime = (options: AnimeOptions): UseAnimeReturn => {
   const animationRef = useRef<AnimeInstance | null>(null);
+  // Callers pass a new options object on every render. Keep the latest one in a
+  // ref so the functions returned below stay stable and are safe as effect
+  // dependencies.
+  const optionsRef = useRef(options);
 
   useEffect(() => {
-    const initAnimation = async () => {
-      const animeInstance = await loadAnime();
-      if (options.autoplay !== false) {
-        animationRef.current = (animeInstance as (options: AnimeOptions) => AnimeInstance)(options);
-      }
-    };
+    optionsRef.current = options;
+  });
 
-    initAnimation();
+  useEffect(() => {
+    let cancelled = false;
+
+    if (optionsRef.current.autoplay !== false) {
+      runAnimation(optionsRef.current).then(animation => {
+        if (cancelled) {
+          animation?.pause();
+        } else {
+          animationRef.current = animation;
+        }
+      });
+    }
 
     return () => {
-      if (animationRef.current) {
-        animationRef.current.pause();
-      }
+      cancelled = true;
+      animationRef.current?.pause();
+      animationRef.current = null;
     };
-  }, [options]);
+  }, []);
 
-  const play = async () => {
+  const ensureAnimation = useCallback(async (): Promise<AnimeInstance | null> => {
     if (!animationRef.current) {
-      const animeInstance = await loadAnime();
-      if (options.autoplay !== false) {
-        animationRef.current = (animeInstance as (options: AnimeOptions) => AnimeInstance)(options);
-      }
+      animationRef.current = await runAnimation({ ...optionsRef.current, autoplay: false });
     }
-    if (animationRef.current) {
-      animationRef.current.play();
-    }
-  };
+    return animationRef.current;
+  }, []);
 
-  const pause = async () => {
-    if (!animationRef.current) {
-      const animeInstance = await loadAnime();
-      animationRef.current = (animeInstance as (options: AnimeOptions) => AnimeInstance)(options);
-    }
-    if (animationRef.current) {
-      animationRef.current.pause();
-    }
-  };
+  const play = useCallback(async () => {
+    (await ensureAnimation())?.play();
+  }, [ensureAnimation]);
 
-  const restart = async () => {
-    if (!animationRef.current) {
-      const animeInstance = await loadAnime();
-      animationRef.current = (animeInstance as (options: AnimeOptions) => AnimeInstance)(options);
-    }
-    if (animationRef.current) {
-      animationRef.current.restart();
-    }
-  };
+  const pause = useCallback(async () => {
+    (await ensureAnimation())?.pause();
+  }, [ensureAnimation]);
 
-  const reverse = async () => {
-    if (!animationRef.current) {
-      const animeInstance = await loadAnime();
-      animationRef.current = (animeInstance as (options: AnimeOptions) => AnimeInstance)(options);
-    }
-    if (animationRef.current) {
-      animationRef.current.reverse();
-    }
-  };
+  const restart = useCallback(async () => {
+    (await ensureAnimation())?.restart();
+  }, [ensureAnimation]);
 
-  const seek = async (time: number) => {
-    if (!animationRef.current) {
-      const animeInstance = await loadAnime();
-      animationRef.current = (animeInstance as (options: AnimeOptions) => AnimeInstance)(options);
-    }
-    if (animationRef.current) {
-      animationRef.current.seek(time);
-    }
-  };
+  const reverse = useCallback(async () => {
+    (await ensureAnimation())?.reverse();
+  }, [ensureAnimation]);
 
-  const timeline = async (): Promise<AnimeInstance> => {
-    const animeInstance = await loadAnime();
-    return (animeInstance as { timeline: (options?: AnimeOptions) => AnimeInstance }).timeline(
-      options
-    );
-  };
+  const seek = useCallback(
+    async (time: number) => {
+      (await ensureAnimation())?.seek(time);
+    },
+    [ensureAnimation]
+  );
 
-  const add = async (newOptions: AnimeOptions): Promise<AnimeInstance> => {
-    const animeInstance = await loadAnime();
-    return (animeInstance as (options: AnimeOptions) => AnimeInstance)(newOptions);
-  };
+  const timeline = useCallback(() => createTimeline(), []);
 
-  return {
-    play,
-    pause,
-    restart,
-    reverse,
-    seek,
-    timeline,
-    add,
-  };
+  const add = useCallback((newOptions: AnimeOptions) => runAnimation(newOptions), []);
+
+  return useMemo(
+    () => ({ play, pause, restart, reverse, seek, timeline, add }),
+    [play, pause, restart, reverse, seek, timeline, add]
+  );
 };
 
 // Predefined animation presets
@@ -309,7 +364,7 @@ export const animePresets = {
 
 // Stagger animations
 export const createStaggerAnimation = (
-  targets: string | HTMLElement | HTMLElement[],
+  targets: AnimeTargets,
   baseAnimation: Record<string, unknown>,
   staggerDelay: number = 100
 ): AnimeOptions => {
@@ -321,15 +376,14 @@ export const createStaggerAnimation = (
 };
 
 // Timeline animations
-export const createTimeline = async (): Promise<AnimeInstance> => {
-  const animeInstance = await loadAnime();
-  return (animeInstance as { timeline: () => AnimeInstance }).timeline();
+export const createTimeline = async (): Promise<AnimeTimeline> => {
+  const anime = await loadAnime();
+  return wrapTimeline(anime.createTimeline());
 };
 
 // Chain animations
-export const chainAnimations = async (animations: AnimeOptions[]): Promise<AnimeInstance> => {
-  const animeInstance = await loadAnime();
-  const timeline = (animeInstance as { timeline: () => AnimeInstance }).timeline();
+export const chainAnimations = async (animations: AnimeOptions[]): Promise<AnimeTimeline> => {
+  const timeline = await createTimeline();
 
   animations.forEach((animation, index) => {
     timeline.add(animation, index * 200);

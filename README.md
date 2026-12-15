@@ -70,7 +70,6 @@ docs               feature guide, developer guide, screenshots
 
 ## Known issues
 
-- The entrance animations on six dashboard pages do not play: the animation hook targets the anime.js v3 API ([#17](https://github.com/XYIAN/life-forge/issues/17)).
 - The React Compiler lint rules are reported as warnings until the effects are refactored ([#13](https://github.com/XYIAN/life-forge/issues/13)).
 
 ## More

@@ -41,22 +41,10 @@ test('logs a cup of water from the dashboard and keeps it after a reload', async
   await expect.poll(() => savedWater(page)).toEqual([250]);
 });
 
-// These pages call useAnime, which uses the animejs v3 API against animejs v4
-// and throws "is not a function" (issue #17). The pages still render. Remove a
-// route from this list when it is fixed: test.fail() then reports the pass.
-const KNOWN_PAGE_ERRORS = new Set([
-  '/dashboard/goals',
-  '/dashboard/meditation',
-  '/dashboard/nutrition',
-  '/dashboard/settings',
-  '/dashboard/sleep',
-  '/dashboard/workouts',
-]);
-
+// Six of these pages run an anime.js entrance animation on mount (issue #17:
+// it used to throw "is not a function"). Any uncaught error fails the test.
 for (const route of ROUTES) {
   test(`${route} renders without a page error`, async ({ page }) => {
-    test.fail(KNOWN_PAGE_ERRORS.has(route), 'useAnime throws on animejs v4, see issue #17');
-
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
 
@@ -65,6 +53,35 @@ for (const route of ROUTES) {
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'Life Forge' }).first()).toBeVisible();
     await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+  });
+}
+
+const ANIMATED_ROUTES = [
+  '/dashboard/goals',
+  '/dashboard/meditation',
+  '/dashboard/nutrition',
+  '/dashboard/settings',
+  '/dashboard/sleep',
+  '/dashboard/workouts',
+];
+
+for (const route of ANIMATED_ROUTES) {
+  test(`${route} plays its entrance animation and ends fully visible`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    await page.goto(route);
+
+    // anime.js writes an inline transform on its targets, so finding one proves
+    // the animation ran. The first match is the page container.
+    const container = page.locator('[style*="translateY"]').first();
+    await expect(container).toBeVisible();
+    // 1 s animation: it must finish at full opacity and its resting position.
+    await expect.poll(() => container.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+    await expect
+      .poll(() => container.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42))
+      .toBe(0);
     expect(errors).toEqual([]);
   });
 }
