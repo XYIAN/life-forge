@@ -10,6 +10,9 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
+      # Frozen on the last MIT releases; see AGENTS.md.
+      - dependency-name: primereact
+      - dependency-name: primeicons
       # Tailwind is held on 4.1 until 4.3 has been checked visually.
       - dependency-name: tailwindcss
         update-types: [version-update:semver-minor, version-update:semver-major]
