@@ -25,16 +25,16 @@ Maintenance release: security patches, current framework versions, tests and CI.
 ### Added
 
 - GitHub Actions CI (audit, lint, typecheck, unit tests, build, end-to-end) and Dependabot
-- 27 unit tests (Vitest) for the data provider and water history hook
+- 37 unit tests (Vitest) for the data provider, the water history hook and the animation hook
 - Playwright smoke tests for the dashboard and every route
 
 ### Removed
 
 - Unused dependencies: `framer-motion`, `motion`, `lucide-react`, `class-variance-authority`, `react-hook-form`, `@types/animejs`
 
-### Known issues
+### Fixed
 
-- `useAnime` targets the anime.js v3 API, so its animations do not play on six dashboard pages (#17)
+- `useAnime` now uses the anime.js v4 API: six dashboard pages no longer throw a page error on load, and their fade-in entrance animation plays. It is skipped when the visitor prefers reduced motion (#17)
 
 ## [1.2.3] - 2024-12-19
 
