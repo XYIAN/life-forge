@@ -6,7 +6,8 @@ This directory contains all technical and development-related documentation for 
 
 ### 📖 User Documentation
 
-- **`../README.md`** - Main user-facing documentation and feature guide
+- **`../README.md`** - What the project is, live demo, stack, how to run it
+- **`FEATURES.md`** - User-facing feature guide
 - **`../CHANGELOG.md`** - Version history and feature updates
 
 ### 🛠️ Developer Documentation
@@ -22,8 +23,8 @@ This directory contains all technical and development-related documentation for 
 
 ### User-First Approach
 
-- **README.md** focuses entirely on end-user experience and features
-- No technical jargon or development instructions in user docs
+- **`FEATURES.md`** focuses entirely on end-user experience and features
+- **`../README.md`** is the short entry point: what it is, the live demo, how to run it
 - Emphasizes benefits, features, and how to use the application
 
 ### Developer Resources

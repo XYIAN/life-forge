@@ -20,7 +20,7 @@ export const environment = {
   // App configuration
   app: {
     name: 'Life Forge',
-    version: '1.2.0',
+    version: '1.3.0',
     description: 'Your Personal Daily Dashboard',
   },
 
