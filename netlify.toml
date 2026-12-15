@@ -3,14 +3,10 @@
   publish = ".next"
 
 [build.environment]
-  NODE_VERSION = "18"
-  NPM_VERSION = "9"
+  NODE_VERSION = "26"
 
-# Handle client-side routing
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# Routing is handled by Netlify's Next.js runtime (@netlify/plugin-nextjs,
+# installed automatically). No SPA-style catch-all redirect is needed.
 
 # Security headers
 [[headers]]
