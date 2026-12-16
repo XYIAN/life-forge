@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
@@ -232,12 +232,6 @@ export default function SocialFunPanel() {
   const [filter, setFilter] = useState('all');
   // const { isDark } = useTheme();
   // const { animateIn } = useAnimation();
-
-  useEffect(() => {}, []);
-
-  useEffect(() => {
-    // Animation handled by CSS
-  }, []);
 
   const savePosts = (updatedPosts: SocialPost[]) => {
     setPosts(updatedPosts);

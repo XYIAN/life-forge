@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useStoredState } from '@/hooks/use-stored-state';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
@@ -291,10 +291,6 @@ export default function DailyTarotPull() {
   const [isReversed, setIsReversed] = useState(false);
   // const { isDark } = useTheme();
   // const { fadeIn } = useAnimation();
-
-  useEffect(() => {
-    // Animation handled by CSS
-  }, []);
 
   const todayKey = new Date().toISOString().split('T')[0];
   const todayPull = dailyPulls.find(pull => pull.date === todayKey) || null;

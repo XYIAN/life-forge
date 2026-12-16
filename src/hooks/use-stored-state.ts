@@ -12,6 +12,10 @@ import { useCallback, useRef, useSyncExternalStore } from 'react';
 
 const listeners = new Set<() => void>();
 
+// Values whose last write failed (storage full or blocked). They stay readable for the session,
+// as the old useState-based code did, until a later write to the same key succeeds.
+const unsaved = new Map<string, unknown>();
+
 function notify() {
   listeners.forEach(listener => listener());
 }
@@ -52,6 +56,7 @@ export function useStoredState<T>(
   const cache = useRef<{ raw: string; value: T } | null>(null);
 
   const getSnapshot = useCallback((): T => {
+    if (unsaved.has(key)) return unsaved.get(key) as T;
     let raw: string | null = null;
     try {
       raw = localStorage.getItem(key);
@@ -78,8 +83,10 @@ export function useStoredState<T>(
       const resolved = typeof next === 'function' ? (next as (prev: T) => T)(getSnapshot()) : next;
       try {
         localStorage.setItem(key, codecRef.current.stringify(resolved));
+        unsaved.delete(key);
       } catch (error) {
         console.error(`Error saving "${key}" to storage:`, error);
+        unsaved.set(key, resolved);
       }
       notify();
     },
@@ -87,6 +94,7 @@ export function useStoredState<T>(
   );
 
   const remove = useCallback(() => {
+    unsaved.delete(key);
     try {
       localStorage.removeItem(key);
     } catch {

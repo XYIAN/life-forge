@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useStoredState } from '@/hooks/use-stored-state';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
@@ -268,10 +268,6 @@ export default function MysteryBox() {
   const canOpenToday = !history.some(item => item.date === todayKey);
   // const { isDark } = useTheme();
   // const { animateIn } = useAnimation();
-
-  useEffect(() => {
-    // Animation handled by CSS
-  }, []);
 
   const saveHistory = (updatedHistory: MysteryBoxHistory[]) => {
     setHistory(updatedHistory);
