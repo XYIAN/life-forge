@@ -91,3 +91,38 @@ test('an unknown path returns 404', async ({ page }) => {
 
   expect(response?.status()).toBe(404);
 });
+
+test('saved goals and the saved theme are restored from localStorage after hydration', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'goals',
+      JSON.stringify([
+        {
+          id: '1',
+          title: 'Restored goal title',
+          description: '',
+          type: 'daily',
+          category: 'health',
+          target: 1,
+          current: 0,
+          unit: 'x',
+          deadline: new Date(2030, 0, 1).toISOString(),
+          status: 'active',
+          priority: 'low',
+          createdAt: new Date(2026, 0, 1).toISOString(),
+        },
+      ])
+    );
+    localStorage.setItem('life-forge-dark-mode', 'true');
+  });
+
+  await page.goto('/dashboard/goals');
+
+  await expect(page.getByText('Restored goal title').first()).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  expect(errors).toEqual([]);
+});

@@ -5,6 +5,7 @@ import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Rating } from 'primereact/rating';
+import { useStoredState } from '@/hooks/use-stored-state';
 // import { Calendar } from 'primereact/calendar';
 import { Dialog } from 'primereact/dialog';
 // import { useAnimation } from '@/hooks/useAnimation';
@@ -43,7 +44,15 @@ const EVENING_PROMPTS = [
 ];
 
 export default function MorningEveningPrompts() {
-  const [responses, setResponses] = useState<PromptResponse[]>([]);
+  const [responses, setResponses] = useStoredState<PromptResponse[]>(
+    'promptResponses',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
+        ...item,
+        createdAt: new Date(item.createdAt as string),
+      })) as unknown as PromptResponse[]
+  );
   const [showMorningDialog, setShowMorningDialog] = useState(false);
   const [showEveningDialog, setShowEveningDialog] = useState(false);
   const [currentResponse, setCurrentResponse] = useState({
@@ -55,18 +64,7 @@ export default function MorningEveningPrompts() {
   // const { isDark } = useTheme();
   // const { animateIn } = useAnimation();
 
-  useEffect(() => {
-    // Load responses from localStorage
-    const savedResponses = localStorage.getItem('promptResponses');
-    if (savedResponses) {
-      setResponses(
-        JSON.parse(savedResponses).map((response: Record<string, unknown>) => ({
-          ...response,
-          createdAt: new Date(response.createdAt as string),
-        }))
-      );
-    }
-  }, []);
+  useEffect(() => {}, []);
 
   useEffect(() => {
     // Animation handled by CSS
@@ -74,7 +72,6 @@ export default function MorningEveningPrompts() {
 
   const saveResponses = (updatedResponses: PromptResponse[]) => {
     setResponses(updatedResponses);
-    localStorage.setItem('promptResponses', JSON.stringify(updatedResponses));
   };
 
   const startPrompt = (type: 'morning' | 'evening') => {

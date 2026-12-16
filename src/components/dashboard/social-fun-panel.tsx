@@ -7,6 +7,7 @@ import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Dialog } from 'primereact/dialog';
 import { Tag } from 'primereact/tag';
+import { useStoredState } from '@/hooks/use-stored-state';
 // import { useAnimation } from '@/hooks/useAnimation';
 // import { useTheme } from '@/hooks/useTheme';
 
@@ -211,7 +212,15 @@ const SOCIAL_ACTIVITIES: SocialActivity[] = [
 
 export default function SocialFunPanel() {
   const [activities] = useState<SocialActivity[]>(SOCIAL_ACTIVITIES);
-  const [posts, setPosts] = useState<SocialPost[]>([]);
+  const [posts, setPosts] = useStoredState<SocialPost[]>(
+    'socialPosts',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
+        ...item,
+        createdAt: new Date(item.createdAt as string),
+      })) as unknown as SocialPost[]
+  );
   const [showActivityDialog, setShowActivityDialog] = useState(false);
   const [showPostDialog, setShowPostDialog] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState<SocialActivity | null>(null);
@@ -224,18 +233,7 @@ export default function SocialFunPanel() {
   // const { isDark } = useTheme();
   // const { animateIn } = useAnimation();
 
-  useEffect(() => {
-    // Load posts from localStorage
-    const savedPosts = localStorage.getItem('socialPosts');
-    if (savedPosts) {
-      setPosts(
-        JSON.parse(savedPosts).map((post: Record<string, unknown>) => ({
-          ...post,
-          createdAt: new Date(post.createdAt as string),
-        }))
-      );
-    }
-  }, []);
+  useEffect(() => {}, []);
 
   useEffect(() => {
     // Animation handled by CSS
@@ -243,7 +241,6 @@ export default function SocialFunPanel() {
 
   const savePosts = (updatedPosts: SocialPost[]) => {
     setPosts(updatedPosts);
-    localStorage.setItem('socialPosts', JSON.stringify(updatedPosts));
   };
 
   const startActivity = (activity: SocialActivity) => {

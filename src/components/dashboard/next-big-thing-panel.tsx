@@ -9,6 +9,7 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { Calendar } from 'primereact/calendar';
 import { Dialog } from 'primereact/dialog';
 import { Badge } from 'primereact/badge';
+import { useStoredState } from '@/hooks/use-stored-state';
 // import { useAnimation } from '@/hooks/useAnimation';
 // import { useTheme } from '@/hooks/useTheme';
 
@@ -24,7 +25,16 @@ interface Goal {
 }
 
 export default function NextBigThingPanel() {
-  const [goals, setGoals] = useState<Goal[]>([]);
+  const [goals, setGoals] = useStoredState<Goal[]>(
+    'nextBigThingGoals',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
+        ...item,
+        deadline: new Date(item.deadline as string),
+        createdAt: new Date(item.createdAt as string),
+      })) as unknown as Goal[]
+  );
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newGoal, setNewGoal] = useState({
     title: '',
@@ -35,19 +45,7 @@ export default function NextBigThingPanel() {
   // const { isDark } = useTheme();
   // const { animateIn } = useAnimation();
 
-  useEffect(() => {
-    // Load goals from localStorage
-    const savedGoals = localStorage.getItem('nextBigThingGoals');
-    if (savedGoals) {
-      setGoals(
-        JSON.parse(savedGoals).map((goal: Record<string, unknown>) => ({
-          ...goal,
-          deadline: new Date(goal.deadline as string),
-          createdAt: new Date(goal.createdAt as string),
-        }))
-      );
-    }
-  }, []);
+  useEffect(() => {}, []);
 
   useEffect(() => {
     // Animation handled by CSS
@@ -55,7 +53,6 @@ export default function NextBigThingPanel() {
 
   const saveGoals = (updatedGoals: Goal[]) => {
     setGoals(updatedGoals);
-    localStorage.setItem('nextBigThingGoals', JSON.stringify(updatedGoals));
   };
 
   const addGoal = () => {

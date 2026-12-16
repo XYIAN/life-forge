@@ -12,6 +12,7 @@ import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { InputNumber } from 'primereact/inputnumber';
 import { Dropdown } from 'primereact/dropdown';
+import { useStoredState } from '@/hooks/use-stored-state';
 
 import { MultiSelect } from 'primereact/multiselect';
 import { ShineBorder } from '@/components/magicui';
@@ -67,7 +68,15 @@ const commonIngredients = [
 ];
 
 export default function NutritionPage() {
-  const [nutritionEntries, setNutritionEntries] = useState<NutritionEntry[]>([]);
+  const [nutritionEntries, setNutritionEntries] = useStoredState<NutritionEntry[]>(
+    'nutritionEntries',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
+        ...item,
+        date: new Date(item.date as string),
+      })) as unknown as NutritionEntry[]
+  );
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [currentEntry, setCurrentEntry] = useState<Partial<NutritionEntry>>({});
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
@@ -88,17 +97,6 @@ export default function NutritionPage() {
   const { add } = useAnime({ targets: '', autoplay: false });
 
   useEffect(() => {
-    // Load nutrition entries from localStorage
-    const savedEntries = localStorage.getItem('nutritionEntries');
-    if (savedEntries) {
-      setNutritionEntries(
-        JSON.parse(savedEntries).map((e: Record<string, unknown>) => ({
-          ...e,
-          date: new Date(e.date as string),
-        }))
-      );
-    }
-
     // Animate page entrance
     const animatePage = async () => {
       if (containerRef.current) {
@@ -130,7 +128,6 @@ export default function NutritionPage() {
 
   const saveNutritionEntries = (updatedEntries: NutritionEntry[]) => {
     setNutritionEntries(updatedEntries);
-    localStorage.setItem('nutritionEntries', JSON.stringify(updatedEntries));
   };
 
   const addNutritionEntry = () => {

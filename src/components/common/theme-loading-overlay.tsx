@@ -18,20 +18,21 @@ const wizardMessages = [
   '🌟 Theme transformation complete! ✨',
 ];
 
+// The overlay's progress state lives in an inner component that is mounted only while visible,
+// so every showing starts from zero without resetting state in an effect.
 export const ThemeLoadingOverlay: React.FC<ThemeLoadingOverlayProps> = ({
   isVisible,
   onComplete,
 }) => {
+  if (!isVisible) return null;
+  return <ThemeLoadingOverlayContent onComplete={onComplete} />;
+};
+
+const ThemeLoadingOverlayContent: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
   const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    if (!isVisible) {
-      setCurrentMessageIndex(0);
-      setProgress(0);
-      return;
-    }
-
     // Minimum 2 seconds total duration
     const totalDuration = 2000;
     const messageInterval = totalDuration / (wizardMessages.length - 1);
@@ -65,9 +66,7 @@ export const ThemeLoadingOverlay: React.FC<ThemeLoadingOverlayProps> = ({
       clearInterval(progressTimer);
       clearTimeout(completeTimer);
     };
-  }, [isVisible, onComplete]);
-
-  if (!isVisible) return null;
+  }, [onComplete]);
 
   return (
     <div className="fixed inset-0 z-50 flex align-items-center justify-content-center">

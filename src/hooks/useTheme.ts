@@ -1,48 +1,47 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { plainStringCodec, useStoredState, type StorageCodec } from './use-stored-state';
 
 type Theme = 'light' | 'dark';
 
+const prefersDarkQuery = '(prefers-color-scheme: dark)';
+
+function subscribeToPrefersDark(listener: () => void) {
+  const query = window.matchMedia(prefersDarkQuery);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+}
+
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>('light');
-  const [isDark, setIsDark] = useState(false);
+  // A saved choice wins; otherwise follow the system preference (light on the server).
+  const [savedTheme, saveTheme] = useStoredState<Theme | null>(
+    'theme',
+    null,
+    parsed => (parsed === 'dark' || parsed === 'light' ? parsed : null),
+    plainStringCodec as unknown as StorageCodec<Theme | null>
+  );
+  const prefersDark = useSyncExternalStore(
+    subscribeToPrefersDark,
+    () => window.matchMedia(prefersDarkQuery).matches,
+    () => false
+  );
+  const theme: Theme = savedTheme ?? (prefersDark ? 'dark' : 'light');
+  const isDark = theme === 'dark';
 
   useEffect(() => {
-    // Check for saved theme preference or default to light
-    const savedTheme = localStorage.getItem('theme') as Theme;
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-    const initialTheme = savedTheme || (prefersDark ? 'dark' : 'light');
-    setTheme(initialTheme);
-    setIsDark(initialTheme === 'dark');
-
     // Apply theme to document
-    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
-  }, []);
+    document.documentElement.classList.toggle('dark', isDark);
+  }, [isDark]);
 
   const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    setIsDark(newTheme === 'dark');
-
-    // Save to localStorage
-    localStorage.setItem('theme', newTheme);
-
-    // Apply to document
-    document.documentElement.classList.toggle('dark', newTheme === 'dark');
+    saveTheme(theme === 'light' ? 'dark' : 'light');
   };
 
   const setLightTheme = () => {
-    setTheme('light');
-    setIsDark(false);
-    localStorage.setItem('theme', 'light');
-    document.documentElement.classList.remove('dark');
+    saveTheme('light');
   };
 
   const setDarkTheme = () => {
-    setTheme('dark');
-    setIsDark(true);
-    localStorage.setItem('theme', 'dark');
-    document.documentElement.classList.add('dark');
+    saveTheme('dark');
   };
 
   return {
