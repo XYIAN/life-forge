@@ -126,3 +126,26 @@ test('saved goals and the saved theme are restored from localStorage after hydra
   await expect(page.locator('html')).toHaveClass(/dark/);
   expect(errors).toEqual([]);
 });
+
+test.describe('mobile menu navigation', () => {
+  test.use({ viewport: { width: 375, height: 800 } });
+
+  for (const [label, path] of [
+    ['Dashboard', '/dashboard'],
+    ['About', '/about'],
+  ] as const) {
+    test(`the ${label} button lands on ${path}`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      // Start somewhere that is neither target.
+      await page.goto('/dashboard/goals');
+      await page.getByLabel('Open navigation menu').click();
+      await page
+        .getByRole('complementary')
+        .getByRole('button', { name: label, exact: true })
+        .click();
+      await expect(page).toHaveURL(new RegExp(`${path}/?$`));
+      expect(errors).toEqual([]);
+    });
+  }
+});
