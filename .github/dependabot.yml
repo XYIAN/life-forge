@@ -13,6 +13,11 @@ updates:
       # Frozen on the last MIT releases; see AGENTS.md.
       - dependency-name: primereact
       - dependency-name: primeicons
+      # PrimeFlex 4 writes its colour utilities against --p-* CSS variables that no PrimeReact 10
+      # theme defines, so .text-color-secondary, .bg-blue-500, .surface-* and friends resolve to
+      # nothing. Stay on 3.3.1 (exact pin) until PrimeReact moves to a themeing system with --p-*.
+      - dependency-name: primeflex
+        update-types: [version-update:semver-major]
       # Tailwind is held on 4.1 until 4.3 has been checked visually.
       - dependency-name: tailwindcss
         update-types: [version-update:semver-minor, version-update:semver-major]
