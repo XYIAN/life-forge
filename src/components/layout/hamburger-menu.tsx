@@ -7,6 +7,7 @@ import { Card } from 'primereact/card';
 import { Badge } from 'primereact/badge';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ThemeSwitcher } from '@common';
 
 interface HamburgerMenuProps {
@@ -18,6 +19,7 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
   currentPage = 'home',
   className,
 }) => {
+  const router = useRouter();
   const [sidebarVisible, setSidebarVisible] = useState(false);
 
   const navigationItems = [
@@ -198,7 +200,7 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
                   size="small"
                   onClick={() => {
                     setSidebarVisible(false);
-                    window.location.href = '/dashboard';
+                    router.push('/dashboard');
                   }}
                 />
               </div>
@@ -211,7 +213,7 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
                   size="small"
                   onClick={() => {
                     setSidebarVisible(false);
-                    window.location.href = '/about';
+                    router.push('/about');
                   }}
                 />
               </div>

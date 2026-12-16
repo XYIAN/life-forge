@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
@@ -17,6 +18,7 @@ interface GoalListProps {
 
 export const GoalList: React.FC<GoalListProps> = ({ className }) => {
   const { addGoal, toggleGoal, getGoalsForDate, getCompletedGoalsForDate } = useData();
+  const router = useRouter();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [isAnimating, setIsAnimating] = useState(false);
@@ -125,7 +127,7 @@ export const GoalList: React.FC<GoalListProps> = ({ className }) => {
           className="p-1"
           style={{ color: 'var(--warm-gold)' }}
           onClick={() => {
-            window.location.href = '/dashboard/daily-goals';
+            router.push('/dashboard/daily-goals');
           }}
           aria-label="Goals info"
         />
