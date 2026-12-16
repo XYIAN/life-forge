@@ -13,6 +13,7 @@ import { Tag } from 'primereact/tag';
 import { Chart } from 'primereact/chart';
 import { Toast } from 'primereact/toast';
 import { useAnime, animePresets } from '@/hooks/use-anime';
+import { useStoredState } from '@/hooks/use-stored-state';
 
 interface Goal {
   id: string;
@@ -53,7 +54,17 @@ const priorityOptions = [
 ];
 
 export default function GoalsPage() {
-  const [goals, setGoals] = useState<Goal[]>([]);
+  const [goals, setGoals] = useStoredState<Goal[]>(
+    'goals',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
+        ...item,
+        deadline: new Date(item.deadline as string),
+        createdAt: new Date(item.createdAt as string),
+        completedAt: item.completedAt ? new Date(item.completedAt as string) : undefined,
+      })) as unknown as Goal[]
+  );
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [currentGoal, setCurrentGoal] = useState<Partial<Goal>>({});
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
@@ -66,19 +77,6 @@ export default function GoalsPage() {
   const { add } = useAnime({ targets: '', autoplay: false });
 
   useEffect(() => {
-    // Load goals from localStorage
-    const savedGoals = localStorage.getItem('goals');
-    if (savedGoals) {
-      setGoals(
-        JSON.parse(savedGoals).map((g: Record<string, unknown>) => ({
-          ...g,
-          deadline: new Date(g.deadline as string),
-          createdAt: new Date(g.createdAt as string),
-          completedAt: g.completedAt ? new Date(g.completedAt as string) : undefined,
-        }))
-      );
-    }
-
     // Animate page entrance
     const animatePage = async () => {
       if (containerRef.current) {
@@ -95,7 +93,6 @@ export default function GoalsPage() {
 
   const saveGoals = (updatedGoals: Goal[]) => {
     setGoals(updatedGoals);
-    localStorage.setItem('goals', JSON.stringify(updatedGoals));
   };
 
   const addGoal = () => {

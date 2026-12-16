@@ -1,6 +1,7 @@
-"use client";
+'use client';
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext } from 'react';
+import { useStoredState } from '@/hooks/use-stored-state';
 
 // Data interfaces
 export interface WaterEntry {
@@ -31,7 +32,7 @@ export interface FocusSession {
   startTime: number;
   endTime?: number;
   duration: number; // in minutes
-  type: "work" | "break";
+  type: 'work' | 'break';
   completed: boolean;
 }
 
@@ -60,7 +61,7 @@ interface DataContextType {
   getGoalsForDate: (date: Date) => GoalEntry[];
   getCompletedGoalsForDate: (date: Date) => GoalEntry[];
   // Focus sessions
-  startFocusSession: (type: "work" | "break", duration: number) => string;
+  startFocusSession: (type: 'work' | 'break', duration: number) => string;
   endFocusSession: (sessionId: string) => void;
   getFocusSessionsForDate: (date: Date) => FocusSession[];
   // Data management
@@ -74,7 +75,7 @@ const DataContext = createContext<DataContextType | undefined>(undefined);
 export const useData = () => {
   const context = useContext(DataContext);
   if (!context) {
-    throw new Error("useData must be used within a DataProvider");
+    throw new Error('useData must be used within a DataProvider');
   }
   return context;
 };
@@ -91,26 +92,8 @@ const initialData: AppData = {
 };
 
 export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
-  const [data, setData] = useState<AppData>(initialData);
-
-  // Load data from localStorage on mount
-  useEffect(() => {
-    const savedData = localStorage.getItem("life-forge-data");
-    if (savedData) {
-      try {
-        const parsedData = JSON.parse(savedData);
-        setData(parsedData);
-      } catch (error) {
-        console.error("Error loading data:", error);
-        setData(initialData);
-      }
-    }
-  }, []);
-
-  // Save data to localStorage whenever it changes
-  useEffect(() => {
-    localStorage.setItem("life-forge-data", JSON.stringify(data));
-  }, [data]);
+  // Loaded from and saved to localStorage by the hook (no load/save effects).
+  const [data, setData] = useStoredState<AppData>('life-forge-data', initialData);
 
   // Helper function to generate unique IDs
   const generateId = () => {
@@ -127,9 +110,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
     const now = Date.now();
     const lastEntry = data.waterEntries[data.waterEntries.length - 1];
     const sessionStart =
-      lastEntry && now - lastEntry.timestamp < 2 * 60 * 60 * 1000
-        ? lastEntry.sessionStart
-        : now;
+      lastEntry && now - lastEntry.timestamp < 2 * 60 * 60 * 1000 ? lastEntry.sessionStart : now;
 
     const newEntry: WaterEntry = {
       id: generateId(),
@@ -138,31 +119,32 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       sessionStart,
     };
 
-    setData((prev) => ({
+    setData(prev => ({
       ...prev,
       waterEntries: [...prev.waterEntries, newEntry],
     }));
   };
 
-  const getWaterEntriesForDate = (date: Date) => {
-    return data.waterEntries.filter((entry) =>
-      isSameDate(new Date(entry.timestamp), date)
-    );
-  };
+  const getWaterEntriesForDate = useCallback(
+    (date: Date) => {
+      return data.waterEntries.filter(entry => isSameDate(new Date(entry.timestamp), date));
+    },
+    [data.waterEntries]
+  );
 
-  const getTotalWaterForDate = (date: Date) => {
-    return getWaterEntriesForDate(date).reduce(
-      (total, entry) => total + entry.amount,
-      0
-    );
-  };
+  const getTotalWaterForDate = useCallback(
+    (date: Date) => {
+      return getWaterEntriesForDate(date).reduce((total, entry) => total + entry.amount, 0);
+    },
+    [getWaterEntriesForDate]
+  );
 
-  const getCurrentWaterSession = () => {
+  const getCurrentWaterSession = useCallback(() => {
     const now = Date.now();
     const twoHoursAgo = now - 2 * 60 * 60 * 1000;
 
-    return data.waterEntries.filter((entry) => entry.timestamp >= twoHoursAgo);
-  };
+    return data.waterEntries.filter(entry => entry.timestamp >= twoHoursAgo);
+  }, [data.waterEntries]);
 
   // Mood tracking functions
   const addMoodEntry = (mood: number, emoji: string, notes?: string) => {
@@ -174,21 +156,22 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       notes,
     };
 
-    setData((prev) => ({
+    setData(prev => ({
       ...prev,
       moodEntries: [...prev.moodEntries, newEntry],
     }));
   };
 
-  const getMoodEntriesForDate = (date: Date) => {
-    return data.moodEntries.filter((entry) =>
-      isSameDate(new Date(entry.timestamp), date)
-    );
-  };
+  const getMoodEntriesForDate = useCallback(
+    (date: Date) => {
+      return data.moodEntries.filter(entry => isSameDate(new Date(entry.timestamp), date));
+    },
+    [data.moodEntries]
+  );
 
-  const getLatestMoodEntry = () => {
+  const getLatestMoodEntry = useCallback(() => {
     return data.moodEntries[data.moodEntries.length - 1] || null;
-  };
+  }, [data.moodEntries]);
 
   // Goal tracking functions
   const addGoal = (title: string) => {
@@ -199,16 +182,16 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       completed: false,
     };
 
-    setData((prev) => ({
+    setData(prev => ({
       ...prev,
       goalEntries: [...prev.goalEntries, newGoal],
     }));
   };
 
   const toggleGoal = (goalId: string) => {
-    setData((prev) => ({
+    setData(prev => ({
       ...prev,
-      goalEntries: prev.goalEntries.map((goal) =>
+      goalEntries: prev.goalEntries.map(goal =>
         goal.id === goalId
           ? {
               ...goal,
@@ -221,17 +204,15 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   };
 
   const getGoalsForDate = (date: Date) => {
-    return data.goalEntries.filter((goal) =>
-      isSameDate(new Date(goal.timestamp), date)
-    );
+    return data.goalEntries.filter(goal => isSameDate(new Date(goal.timestamp), date));
   };
 
   const getCompletedGoalsForDate = (date: Date) => {
-    return getGoalsForDate(date).filter((goal) => goal.completed);
+    return getGoalsForDate(date).filter(goal => goal.completed);
   };
 
   // Focus session functions
-  const startFocusSession = (type: "work" | "break", duration: number) => {
+  const startFocusSession = (type: 'work' | 'break', duration: number) => {
     const newSession: FocusSession = {
       id: generateId(),
       startTime: Date.now(),
@@ -240,7 +221,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
       completed: false,
     };
 
-    setData((prev) => ({
+    setData(prev => ({
       ...prev,
       focusSessions: [...prev.focusSessions, newSession],
     }));
@@ -249,28 +230,27 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
   };
 
   const endFocusSession = (sessionId: string) => {
-    setData((prev) => ({
+    setData(prev => ({
       ...prev,
-      focusSessions: prev.focusSessions.map((session) =>
-        session.id === sessionId
-          ? { ...session, endTime: Date.now(), completed: true }
-          : session
+      focusSessions: prev.focusSessions.map(session =>
+        session.id === sessionId ? { ...session, endTime: Date.now(), completed: true } : session
       ),
     }));
   };
 
-  const getFocusSessionsForDate = (date: Date) => {
-    return data.focusSessions.filter((session) =>
-      isSameDate(new Date(session.startTime), date)
-    );
-  };
+  const getFocusSessionsForDate = useCallback(
+    (date: Date) => {
+      return data.focusSessions.filter(session => isSameDate(new Date(session.startTime), date));
+    },
+    [data.focusSessions]
+  );
 
   // Data management functions
   const exportData = () => {
     const exportData = {
       ...data,
       exportedAt: Date.now(),
-      version: "1.0.0",
+      version: '1.0.0',
     };
     return JSON.stringify(exportData, null, 2);
   };
@@ -294,14 +274,13 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children }) => {
         });
       }
     } catch (error) {
-      console.error("Error importing data:", error);
-      throw new Error("Invalid data format");
+      console.error('Error importing data:', error);
+      throw new Error('Invalid data format');
     }
   };
 
   const clearAllData = () => {
     setData(initialData);
-    localStorage.removeItem("life-forge-data");
   };
 
   const value: DataContextType = {

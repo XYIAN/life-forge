@@ -12,7 +12,10 @@ export const useFocusAnalytics = () => {
 
   // Get today's focus data
   const today = useMemo(() => new Date(), []);
-  const todaySessions = useMemo(() => getFocusSessionsForDate(today), [today, data.focusSessions]);
+  const todaySessions = useMemo(
+    () => getFocusSessionsForDate(today),
+    [today, getFocusSessionsForDate]
+  );
 
   // Filter sessions by type and completion status
   const todayCompletedSessions = todaySessions.filter(s => s.completed);

@@ -50,6 +50,4 @@ export const useScrollStagger = ({
       observer.disconnect();
     };
   }, [elementRef, staggerDelay, duration, threshold, animation]);
-
-  return { hasAnimated: hasAnimated.current };
 };

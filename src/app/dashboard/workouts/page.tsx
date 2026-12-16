@@ -13,6 +13,7 @@ import { InputNumber } from 'primereact/inputnumber';
 import { Dropdown } from 'primereact/dropdown';
 import { ShineBorder } from '@/components/magicui';
 import { useAnime, animePresets, createStaggerAnimation } from '@/hooks/use-anime';
+import { useStoredState } from '@/hooks/use-stored-state';
 
 interface Workout {
   id: string;
@@ -45,7 +46,15 @@ const workoutTypes = [
 // Removed unused exerciseTypes variable
 
 export default function WorkoutsPage() {
-  const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [workouts, setWorkouts] = useStoredState<Workout[]>(
+    'workouts',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
+        ...item,
+        date: new Date(item.date as string),
+      })) as unknown as Workout[]
+  );
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [currentWorkout, setCurrentWorkout] = useState<Partial<Workout>>({});
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -59,17 +68,6 @@ export default function WorkoutsPage() {
   const { add } = useAnime({ targets: '', autoplay: false });
 
   useEffect(() => {
-    // Load workout entries from localStorage
-    const savedEntries = localStorage.getItem('workouts');
-    if (savedEntries) {
-      setWorkouts(
-        JSON.parse(savedEntries).map((e: Record<string, unknown>) => ({
-          ...e,
-          date: new Date(e.date as string),
-        }))
-      );
-    }
-
     // Animate page entrance
     const animatePage = async () => {
       if (containerRef.current) {
@@ -100,7 +98,6 @@ export default function WorkoutsPage() {
 
   const saveWorkouts = (updatedWorkouts: Workout[]) => {
     setWorkouts(updatedWorkouts);
-    localStorage.setItem('workouts', JSON.stringify(updatedWorkouts));
   };
 
   const addWorkout = () => {

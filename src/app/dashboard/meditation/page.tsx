@@ -12,6 +12,7 @@ import { Toast } from 'primereact/toast';
 import { Tag } from 'primereact/tag';
 import { InputText } from 'primereact/inputtext';
 import { useAnime, animePresets } from '@/hooks/use-anime';
+import { useStoredState } from '@/hooks/use-stored-state';
 
 interface MeditationSession {
   id: string;
@@ -86,7 +87,15 @@ const guidedSessions: GuidedSession[] = [
 ];
 
 export default function MeditationPage() {
-  const [sessions, setSessions] = useState<MeditationSession[]>([]);
+  const [sessions, setSessions] = useStoredState<MeditationSession[]>(
+    'meditationSessions',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
+        ...item,
+        date: new Date(item.date as string),
+      })) as unknown as MeditationSession[]
+  );
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [selectedDuration, setSelectedDuration] = useState(10);
@@ -104,17 +113,6 @@ export default function MeditationPage() {
   const { add } = useAnime({ targets: '', autoplay: false });
 
   useEffect(() => {
-    // Load sessions from localStorage
-    const savedSessions = localStorage.getItem('meditationSessions');
-    if (savedSessions) {
-      setSessions(
-        JSON.parse(savedSessions).map((s: Record<string, unknown>) => ({
-          ...s,
-          date: new Date(s.date as string),
-        }))
-      );
-    }
-
     // Animate page entrance
     const animatePage = async () => {
       if (containerRef.current) {
@@ -131,7 +129,6 @@ export default function MeditationPage() {
 
   const saveSessions = (updatedSessions: MeditationSession[]) => {
     setSessions(updatedSessions);
-    localStorage.setItem('meditationSessions', JSON.stringify(updatedSessions));
   };
 
   const startTimer = () => {

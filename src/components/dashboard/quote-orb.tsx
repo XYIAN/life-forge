@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { Badge } from 'primereact/badge';
 import { Toast } from 'primereact/toast';
+import { useHydrated } from '@/hooks/use-stored-state';
 import { getRandomQuote, type Quote } from '@constants';
 import { useFloatAnimation, useCelebrationAnimation } from '@hooks';
 
@@ -13,7 +14,12 @@ interface QuoteOrbProps {
 }
 
 export const QuoteOrb: React.FC<QuoteOrbProps> = ({ className }) => {
-  const [currentQuote, setCurrentQuote] = useState<Quote | null>(null);
+  // The first quote is random: pick it once per mount, and only after hydration, so the server
+  // render and the first client render agree (both null).
+  const hydrated = useHydrated();
+  const initialQuote = useMemo(() => (hydrated ? getRandomQuote() : null), [hydrated]);
+  const [nextQuote, setCurrentQuote] = useState<Quote | null>(null);
+  const currentQuote = nextQuote ?? initialQuote;
   const [isAnimating, setIsAnimating] = useState(false);
   const [clickCount, setClickCount] = useState(0);
   const [showEasterEgg, setShowEasterEgg] = useState(false);
@@ -38,9 +44,12 @@ export const QuoteOrb: React.FC<QuoteOrbProps> = ({ className }) => {
     containerRef: containerRef as React.RefObject<HTMLElement>,
   });
 
-  // Initialize quote after component mounts to prevent hydration mismatch
-  useEffect(() => {
-    setCurrentQuote(getRandomQuote());
+  const handleNewQuote = useCallback(() => {
+    setIsAnimating(true);
+    setTimeout(() => {
+      setCurrentQuote(getRandomQuote());
+      setIsAnimating(false);
+    }, 300);
   }, []);
 
   // Auto-rotate quotes every 30 seconds
@@ -51,7 +60,7 @@ export const QuoteOrb: React.FC<QuoteOrbProps> = ({ className }) => {
       }
     }, 30000);
     return () => clearInterval(interval);
-  }, [isAnimating]);
+  }, [isAnimating, handleNewQuote]);
 
   // Continuous rotation animation
   useEffect(() => {
@@ -67,20 +76,15 @@ export const QuoteOrb: React.FC<QuoteOrbProps> = ({ className }) => {
 
   // Random glowing effect
   useEffect(() => {
-    const glowInterval = setInterval(() => {
-      setIsGlowing(true);
-      setTimeout(() => setIsGlowing(false), 2000);
-    }, 15000 + Math.random() * 10000);
+    const glowInterval = setInterval(
+      () => {
+        setIsGlowing(true);
+        setTimeout(() => setIsGlowing(false), 2000);
+      },
+      15000 + Math.random() * 10000
+    );
     return () => clearInterval(glowInterval);
   }, []);
-
-  const handleNewQuote = () => {
-    setIsAnimating(true);
-    setTimeout(() => {
-      setCurrentQuote(getRandomQuote());
-      setIsAnimating(false);
-    }, 300);
-  };
 
   const handleOrbClick = (event: React.MouseEvent) => {
     // Handle easter egg clicking

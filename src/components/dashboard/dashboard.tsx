@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useStoredState, useHydrated } from '@/hooks/use-stored-state';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
@@ -29,37 +30,12 @@ interface UserInfo {
 
 export default function Dashboard() {
   const [activePanel, setActivePanel] = useState<string | null>(null);
-  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
-  const [showUserDialog, setShowUserDialog] = useState(false);
-  const [isClient, setIsClient] = useState(false);
+  // userInfo is read from localStorage by the hook; the dialog shows until it exists.
+  const [userInfo, setUserInfo] = useStoredState<UserInfo | null>('userInfo', null);
+  const [dialogDismissed, setDialogDismissed] = useState(false);
+  const isClient = useHydrated();
+  const showUserDialog = isClient && !userInfo && !dialogDismissed;
   const toast = useRef<Toast>(null);
-
-  // Debug logging
-  useEffect(() => {
-    console.log('Dashboard: Component mounted');
-    setIsClient(true);
-  }, []);
-
-  // Check for user info on component mount
-  useEffect(() => {
-    console.log('Dashboard: Checking for user info...');
-    const savedUserInfo = localStorage.getItem('userInfo');
-    console.log('Dashboard: Saved user info:', savedUserInfo);
-
-    if (savedUserInfo) {
-      try {
-        const parsed = JSON.parse(savedUserInfo);
-        console.log('Dashboard: Parsed user info:', parsed);
-        setUserInfo(parsed);
-      } catch (error) {
-        console.error('Dashboard: Error parsing user info:', error);
-        setShowUserDialog(true);
-      }
-    } else {
-      console.log('Dashboard: No user info found, showing dialog');
-      setShowUserDialog(true);
-    }
-  }, []);
 
   // Debug logging for state changes
   useEffect(() => {
@@ -73,7 +49,7 @@ export default function Dashboard() {
   const handleUserInfoSave = (info: UserInfo) => {
     console.log('Dashboard: Saving user info:', info);
     setUserInfo(info);
-    setShowUserDialog(false);
+    setDialogDismissed(false);
   };
 
   const panels = [
@@ -316,7 +292,7 @@ export default function Dashboard() {
       {/* User Info Dialog */}
       <UserInfoDialog
         visible={showUserDialog}
-        onHide={() => setShowUserDialog(false)}
+        onHide={() => setDialogDismissed(true)}
         onSave={handleUserInfoSave}
       />
     </div>

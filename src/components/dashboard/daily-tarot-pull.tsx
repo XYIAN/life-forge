@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useStoredState } from '@/hooks/use-stored-state';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
@@ -273,41 +274,29 @@ interface DailyPull {
 }
 
 export default function DailyTarotPull() {
-  const [dailyPulls, setDailyPulls] = useState<DailyPull[]>([]);
-  const [showPullDialog, setShowPullDialog] = useState(false);
-  const [isPulling, setIsPulling] = useState(false);
-  const [selectedCard, setSelectedCard] = useState<TarotCard | null>(null);
-  const [isReversed, setIsReversed] = useState(false);
-  const [todayPull, setTodayPull] = useState<DailyPull | null>(null);
-  // const { isDark } = useTheme();
-  // const { fadeIn } = useAnimation();
-
-  useEffect(() => {
-    // Load daily pulls from localStorage
-    const savedPulls = localStorage.getItem('dailyTarotPulls');
-    if (savedPulls) {
-      const pulls = JSON.parse(savedPulls).map((pull: Record<string, unknown>) => ({
+  const [dailyPulls, setDailyPulls] = useStoredState<DailyPull[]>(
+    'dailyTarotPulls',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(pull => ({
         ...pull,
         card:
           TAROT_DECK.find(card => card.id === (pull.card as { id: string }).id) || TAROT_DECK[0],
         createdAt: new Date(pull.createdAt as string),
-      }));
-      setDailyPulls(pulls);
+      })) as unknown as DailyPull[]
+  );
+  const [showPullDialog, setShowPullDialog] = useState(false);
+  const [isPulling, setIsPulling] = useState(false);
+  const [selectedCard, setSelectedCard] = useState<TarotCard | null>(null);
+  const [isReversed, setIsReversed] = useState(false);
+  // const { isDark } = useTheme();
+  // const { fadeIn } = useAnimation();
 
-      // Check if today's pull exists
-      const today = new Date().toISOString().split('T')[0];
-      const todayPull = pulls.find((pull: DailyPull) => pull.date === today);
-      setTodayPull(todayPull || null);
-    }
-  }, []);
-
-  useEffect(() => {
-    // Animation handled by CSS
-  }, []);
+  const todayKey = new Date().toISOString().split('T')[0];
+  const todayPull = dailyPulls.find(pull => pull.date === todayKey) || null;
 
   const saveDailyPulls = (updatedPulls: DailyPull[]) => {
     setDailyPulls(updatedPulls);
-    localStorage.setItem('dailyTarotPulls', JSON.stringify(updatedPulls));
   };
 
   const pullDailyCard = () => {
@@ -342,7 +331,6 @@ export default function DailyTarotPull() {
 
     const updatedPulls = [...dailyPulls, dailyPull];
     saveDailyPulls(updatedPulls);
-    setTodayPull(dailyPull);
     setShowPullDialog(false);
     setSelectedCard(null);
     setIsReversed(false);

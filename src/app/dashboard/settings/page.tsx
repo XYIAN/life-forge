@@ -10,6 +10,7 @@ import { ToggleButton } from 'primereact/togglebutton';
 import { Dialog } from 'primereact/dialog';
 import { Toast } from 'primereact/toast';
 import { useAnime, animePresets } from '@/hooks/use-anime';
+import { useStoredState } from '@/hooks/use-stored-state';
 import { useTheme } from '@/lib/providers/theme-provider';
 
 interface UserSettings {
@@ -65,7 +66,7 @@ const goalOptions = [
 ];
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState<UserSettings>({
+  const [settings, setSettings] = useStoredState<UserSettings>('userSettings', {
     name: '',
     age: 25,
     gender: 'prefer-not-to-say',
@@ -98,12 +99,6 @@ export default function SettingsPage() {
   const { add } = useAnime({ targets: '', autoplay: false });
 
   useEffect(() => {
-    // Load settings from localStorage
-    const savedSettings = localStorage.getItem('userSettings');
-    if (savedSettings) {
-      setSettings(JSON.parse(savedSettings));
-    }
-
     // Animate page entrance
     const animatePage = async () => {
       if (containerRef.current) {
@@ -120,7 +115,6 @@ export default function SettingsPage() {
 
   const saveSettings = (newSettings: UserSettings) => {
     setSettings(newSettings);
-    localStorage.setItem('userSettings', JSON.stringify(newSettings));
     toast.current?.show({
       severity: 'success',
       summary: 'Settings Saved',

@@ -8,12 +8,12 @@ import { useMemo } from 'react';
  * Provides insights into mood patterns and trends
  */
 export const useMoodAnalytics = () => {
-  const { addMoodEntry, getMoodEntriesForDate, getLatestMoodEntry, data } = useData();
+  const { addMoodEntry, getMoodEntriesForDate, getLatestMoodEntry } = useData();
 
   // Get today's mood data
   const today = useMemo(() => new Date(), []);
-  const todayMoods = useMemo(() => getMoodEntriesForDate(today), [today, data.moodEntries]);
-  const latestMood = useMemo(() => getLatestMoodEntry(), [data.moodEntries]);
+  const todayMoods = useMemo(() => getMoodEntriesForDate(today), [today, getMoodEntriesForDate]);
+  const latestMood = useMemo(() => getLatestMoodEntry(), [getLatestMoodEntry]);
 
   // Get mood data for the last n days
   const getMoodHistoryForDays = (days: number) => {

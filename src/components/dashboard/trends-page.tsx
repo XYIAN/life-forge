@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useStoredState, useHydrated } from '@/hooks/use-stored-state';
 import { Card } from 'primereact/card';
 // import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
@@ -87,23 +88,20 @@ const generateSampleData = (days: number): TrendData[] => {
 export default function TrendsPage() {
   const [selectedPeriod, setSelectedPeriod] = useState('7');
   const [selectedChartType, setSelectedChartType] = useState('line');
-  const [trendData, setTrendData] = useState<TrendData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [storedTrendData, setTrendData] = useStoredState<TrendData[] | null>('trendData', null);
+  const isLoading = !useHydrated();
+  // Sample data is generated once and then persisted, as before.
+  const [sampleData] = useState(() => generateSampleData(30));
+  const trendData = storedTrendData ?? (isLoading ? [] : sampleData);
   // const { isDark } = useTheme();
   // const { animateIn } = useAnimation();
 
   useEffect(() => {
-    // Load data from localStorage or generate sample data
-    const savedData = localStorage.getItem('trendData');
-    if (savedData) {
-      setTrendData(JSON.parse(savedData));
-    } else {
-      const sampleData = generateSampleData(30);
+    // First visit: persist the generated sample data so it stays stable.
+    if (!isLoading && storedTrendData === null) {
       setTrendData(sampleData);
-      localStorage.setItem('trendData', JSON.stringify(sampleData));
     }
-    setIsLoading(false);
-  }, []);
+  }, [isLoading, storedTrendData, sampleData, setTrendData]);
 
   useEffect(() => {
     // Animation handled by CSS

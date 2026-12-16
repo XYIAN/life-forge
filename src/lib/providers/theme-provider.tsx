@@ -2,6 +2,14 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { PrimeReactProvider } from 'primereact/api';
+import { plainStringCodec, useStoredState } from '@/hooks/use-stored-state';
+
+const pickRandom = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
+
+const booleanCodec = {
+  parse: (raw: string) => raw === 'true',
+  stringify: (value: boolean) => String(value),
+};
 
 // Theme definitions
 export interface Theme {
@@ -139,24 +147,22 @@ interface ThemeProviderProps {
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const [currentTheme, setCurrentTheme] = useState<Theme>(THEMES[0]);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  // Both values are bare strings in localStorage (not JSON); the hook loads and saves them.
+  const [themeName, setThemeName] = useStoredState<string>(
+    'life-forge-theme',
+    THEMES[0].name,
+    undefined,
+    plainStringCodec
+  );
+  const [isDarkMode, setIsDarkMode] = useStoredState<boolean>(
+    'life-forge-dark-mode',
+    false,
+    undefined,
+    booleanCodec
+  );
   const [isThemeLoading, setIsThemeLoading] = useState(false);
-
-  // Load theme from localStorage on component mount
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('life-forge-theme');
-    const savedDarkMode = localStorage.getItem('life-forge-dark-mode');
-
-    if (savedTheme) {
-      const theme = THEMES.find(t => t.name === savedTheme) || THEMES[0];
-      setCurrentTheme(theme);
-    }
-
-    if (savedDarkMode) {
-      setIsDarkMode(savedDarkMode === 'true');
-    }
-  }, []);
+  const currentTheme = THEMES.find(t => t.name === themeName) || THEMES[0];
+  const setCurrentTheme = (theme: Theme) => setThemeName(theme.name);
 
   // Apply theme to document
   useEffect(() => {
@@ -181,10 +187,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       document.body.classList.remove('dark-mode');
       document.documentElement.classList.remove('dark');
     }
-
-    // Save to localStorage
-    localStorage.setItem('life-forge-theme', currentTheme.name);
-    localStorage.setItem('life-forge-dark-mode', isDarkMode.toString());
   }, [currentTheme, isDarkMode]);
 
   const setTheme = (theme: Theme) => {
@@ -212,7 +214,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const getRandomTheme = () => {
     setIsThemeLoading(true);
     const availableThemes = isDarkMode ? darkThemes : lightThemes;
-    const randomTheme = availableThemes[Math.floor(Math.random() * availableThemes.length)];
+    const randomTheme = pickRandom(availableThemes);
     setCurrentTheme(randomTheme);
   };
 

@@ -13,6 +13,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { ShineBorder } from '@/components/magicui';
 import { Tag } from 'primereact/tag';
 import { useAnime, animePresets, createStaggerAnimation } from '@/hooks/use-anime';
+import { useStoredState } from '@/hooks/use-stored-state';
 
 interface SleepEntry {
   id: string;
@@ -53,7 +54,15 @@ const sleepFactors = [
 ];
 
 export default function SleepPage() {
-  const [sleepEntries, setSleepEntries] = useState<SleepEntry[]>([]);
+  const [sleepEntries, setSleepEntries] = useStoredState<SleepEntry[]>(
+    'sleepEntries',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
+        ...item,
+        date: new Date(item.date as string),
+      })) as unknown as SleepEntry[]
+  );
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [currentEntry, setCurrentEntry] = useState<Partial<SleepEntry>>({});
   const [selectedFactors, setSelectedFactors] = useState<string[]>([]);
@@ -67,17 +76,6 @@ export default function SleepPage() {
   const { add } = useAnime({ targets: '', autoplay: false });
 
   useEffect(() => {
-    // Load sleep entries from localStorage
-    const savedEntries = localStorage.getItem('sleepEntries');
-    if (savedEntries) {
-      setSleepEntries(
-        JSON.parse(savedEntries).map((e: Record<string, unknown>) => ({
-          ...e,
-          date: new Date(e.date as string),
-        }))
-      );
-    }
-
     // Animate page entrance
     const animatePage = async () => {
       if (containerRef.current) {
@@ -106,7 +104,6 @@ export default function SleepPage() {
 
   const saveSleepEntries = (updatedEntries: SleepEntry[]) => {
     setSleepEntries(updatedEntries);
-    localStorage.setItem('sleepEntries', JSON.stringify(updatedEntries));
   };
 
   const addSleepEntry = () => {

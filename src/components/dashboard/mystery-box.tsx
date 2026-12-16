@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useStoredState } from '@/hooks/use-stored-state';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
@@ -248,41 +249,28 @@ interface MysteryBoxHistory {
 }
 
 export default function MysteryBox() {
-  const [history, setHistory] = useState<MysteryBoxHistory[]>([]);
-  const [showBoxDialog, setShowBoxDialog] = useState(false);
-  const [isOpening, setIsOpening] = useState(false);
-  const [selectedReward, setSelectedReward] = useState<MysteryReward | null>(null);
-  const [canOpenToday, setCanOpenToday] = useState(true);
-  // const { isDark } = useTheme();
-  // const { animateIn } = useAnimation();
-
-  useEffect(() => {
-    // Load history from localStorage
-    const savedHistory = localStorage.getItem('mysteryBoxHistory');
-    if (savedHistory) {
-      const parsedHistory = JSON.parse(savedHistory).map((item: Record<string, unknown>) => ({
+  const [history, setHistory] = useStoredState<MysteryBoxHistory[]>(
+    'mysteryBoxHistory',
+    [],
+    parsed =>
+      (parsed as Record<string, unknown>[]).map(item => ({
         ...item,
         reward:
           MYSTERY_REWARDS.find(r => r.id === (item.reward as { id: string }).id) ||
           MYSTERY_REWARDS[0],
         createdAt: new Date(item.createdAt as string),
-      }));
-      setHistory(parsedHistory);
-
-      // Check if box was opened today
-      const today = new Date().toISOString().split('T')[0];
-      const todayOpened = parsedHistory.some((item: MysteryBoxHistory) => item.date === today);
-      setCanOpenToday(!todayOpened);
-    }
-  }, []);
-
-  useEffect(() => {
-    // Animation handled by CSS
-  }, []);
+      })) as unknown as MysteryBoxHistory[]
+  );
+  const [showBoxDialog, setShowBoxDialog] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
+  const [selectedReward, setSelectedReward] = useState<MysteryReward | null>(null);
+  const todayKey = new Date().toISOString().split('T')[0];
+  const canOpenToday = !history.some(item => item.date === todayKey);
+  // const { isDark } = useTheme();
+  // const { animateIn } = useAnimation();
 
   const saveHistory = (updatedHistory: MysteryBoxHistory[]) => {
     setHistory(updatedHistory);
-    localStorage.setItem('mysteryBoxHistory', JSON.stringify(updatedHistory));
   };
 
   const openMysteryBox = () => {
@@ -333,7 +321,6 @@ export default function MysteryBox() {
 
     const updatedHistory = [...history, historyItem];
     saveHistory(updatedHistory);
-    setCanOpenToday(false);
     setShowBoxDialog(false);
     setSelectedReward(null);
   };

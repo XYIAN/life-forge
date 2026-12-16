@@ -8,21 +8,19 @@ import { useMemo } from 'react';
  * Provides convenient functions for water intake analytics
  */
 export const useWaterHistory = () => {
-  const {
-    addWaterEntry,
-    getWaterEntriesForDate,
-    getTotalWaterForDate,
-    getCurrentWaterSession,
-    data,
-  } = useData();
+  const { addWaterEntry, getWaterEntriesForDate, getTotalWaterForDate, getCurrentWaterSession } =
+    useData();
 
   // Get today's water data
   const today = useMemo(() => new Date(), []);
-  const todayEntries = useMemo(() => getWaterEntriesForDate(today), [today, data.waterEntries]);
-  const todayTotal = useMemo(() => getTotalWaterForDate(today), [today, data.waterEntries]);
+  const todayEntries = useMemo(
+    () => getWaterEntriesForDate(today),
+    [today, getWaterEntriesForDate]
+  );
+  const todayTotal = useMemo(() => getTotalWaterForDate(today), [today, getTotalWaterForDate]);
 
   // Get current session data
-  const currentSession = useMemo(() => getCurrentWaterSession(), [data.waterEntries]);
+  const currentSession = useMemo(() => getCurrentWaterSession(), [getCurrentWaterSession]);
   const currentSessionTotal = useMemo(
     () => currentSession.reduce((total, entry) => total + entry.amount, 0),
     [currentSession]

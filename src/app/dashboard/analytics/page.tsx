@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
+import { useHydrated } from '@/hooks/use-stored-state';
 import { Card } from 'primereact/card';
 import { Dropdown } from 'primereact/dropdown';
 import { Chart } from 'primereact/chart';
@@ -34,42 +35,41 @@ const metrics = [
   { label: 'Productivity', value: 'productivity', color: '#ec4899', icon: 'pi pi-chart-line' },
 ];
 
+const generateMockData = (days: number): AnalyticsData[] => {
+  const mockData: AnalyticsData[] = [];
+
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date();
+    date.setDate(date.getDate() - i);
+
+    mockData.push({
+      date: date.toISOString().split('T')[0],
+      mood: Math.floor(Math.random() * 5) + 1,
+      focus: Math.floor(Math.random() * 10) + 1,
+      water: Math.floor(Math.random() * 8) + 2,
+      sleep: Math.floor(Math.random() * 4) + 6,
+      workouts: Math.floor(Math.random() * 3),
+      calories: Math.floor(Math.random() * 500) + 1500,
+      productivity: Math.floor(Math.random() * 10) + 1,
+    });
+  }
+
+  return mockData;
+};
+
 export default function AnalyticsPage() {
   const [selectedRange, setSelectedRange] = useState('7');
   const [selectedMetric, setSelectedMetric] = useState('mood');
-  const [analyticsData, setAnalyticsData] = useState<AnalyticsData[]>([]);
+  const hydrated = useHydrated();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartsRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    // Load analytics data
-    loadAnalyticsData();
-  }, [selectedRange]);
-
-  const loadAnalyticsData = () => {
-    // Generate mock data for demonstration
-    const mockData: AnalyticsData[] = [];
-    const days = parseInt(selectedRange);
-
-    for (let i = days - 1; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-
-      mockData.push({
-        date: date.toISOString().split('T')[0],
-        mood: Math.floor(Math.random() * 5) + 1,
-        focus: Math.floor(Math.random() * 10) + 1,
-        water: Math.floor(Math.random() * 8) + 2,
-        sleep: Math.floor(Math.random() * 4) + 6,
-        workouts: Math.floor(Math.random() * 3),
-        calories: Math.floor(Math.random() * 500) + 1500,
-        productivity: Math.floor(Math.random() * 10) + 1,
-      });
-    }
-
-    setAnalyticsData(mockData);
-  };
+  // Mock data for demonstration, generated on the client only (it is random).
+  const analyticsData = useMemo(
+    () => (hydrated ? generateMockData(parseInt(selectedRange)) : []),
+    [hydrated, selectedRange]
+  );
 
   const getMetricColor = (metric: string) => {
     return metrics.find(m => m.value === metric)?.color || '#6b7280';
@@ -269,14 +269,14 @@ export default function AnalyticsPage() {
             metric.value === 'mood'
               ? value * 2
               : metric.value === 'water'
-              ? value * 1.25
-              : metric.value === 'sleep'
-              ? value * 1.25
-              : metric.value === 'workouts'
-              ? value * 3.33
-              : metric.value === 'calories'
-              ? (value - 1500) / 50
-              : value;
+                ? value * 1.25
+                : metric.value === 'sleep'
+                  ? value * 1.25
+                  : metric.value === 'workouts'
+                    ? value * 3.33
+                    : metric.value === 'calories'
+                      ? (value - 1500) / 50
+                      : value;
 
           return (
             <Card key={metric.value} className="glass-card text-center">
