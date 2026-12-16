@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -63,12 +63,6 @@ export default function MorningEveningPrompts() {
   });
   // const { isDark } = useTheme();
   // const { animateIn } = useAnimation();
-
-  useEffect(() => {}, []);
-
-  useEffect(() => {
-    // Animation handled by CSS
-  }, []);
 
   const saveResponses = (updatedResponses: PromptResponse[]) => {
     setResponses(updatedResponses);

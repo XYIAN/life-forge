@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
 import { Badge } from 'primereact/badge';
 import { Toast } from 'primereact/toast';
+import { useHydrated } from '@/hooks/use-stored-state';
 import { getRandomQuote, type Quote } from '@constants';
 import { useFloatAnimation, useCelebrationAnimation } from '@hooks';
 
@@ -12,14 +13,11 @@ interface QuoteOrbProps {
   className?: string;
 }
 
-// The first quote is random, so it is picked once on the client (null on the server) to avoid a
-// hydration mismatch.
-let firstQuote: Quote | null = null;
-const subscribeNever = () => () => {};
-const getFirstQuote = () => (firstQuote ??= getRandomQuote());
-
 export const QuoteOrb: React.FC<QuoteOrbProps> = ({ className }) => {
-  const initialQuote = useSyncExternalStore(subscribeNever, getFirstQuote, () => null);
+  // The first quote is random: pick it once per mount, and only after hydration, so the server
+  // render and the first client render agree (both null).
+  const hydrated = useHydrated();
+  const initialQuote = useMemo(() => (hydrated ? getRandomQuote() : null), [hydrated]);
   const [nextQuote, setCurrentQuote] = useState<Quote | null>(null);
   const currentQuote = nextQuote ?? initialQuote;
   const [isAnimating, setIsAnimating] = useState(false);

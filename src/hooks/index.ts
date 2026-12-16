@@ -7,7 +7,6 @@ export * from './use-water-history';
 export * from './use-float-animation';
 export * from './use-scroll-stagger';
 export * from './use-celebration-animation';
-export * from './useTheme';
 export * from './useAnimation';
 export * from './use-anime';
 

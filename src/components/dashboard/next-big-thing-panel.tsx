@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Card } from 'primereact/card';
 import { ProgressBar } from 'primereact/progressbar';
 import { Button } from 'primereact/button';
@@ -44,12 +44,6 @@ export default function NextBigThingPanel() {
   });
   // const { isDark } = useTheme();
   // const { animateIn } = useAnimation();
-
-  useEffect(() => {}, []);
-
-  useEffect(() => {
-    // Animation handled by CSS
-  }, []);
 
   const saveGoals = (updatedGoals: Goal[]) => {
     setGoals(updatedGoals);
